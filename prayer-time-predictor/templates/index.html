@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prayer Time Predictor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Prayer Time Predictor for Lahore</h1>
+        <p>Predicting all daily prayer times based on day of year</p>
+        
+        <div class="plots-container">
+            {% for prayer in prayers %}
+            <div class="plot-card">
+                <h3>{{ prayer }} Time Prediction</h3>
+                <img src="data:image/png;base64,{{ plot_data[prayer] }}" alt="{{ prayer }} Prediction Plot">
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="prediction-form">
+            <h2>Get Prediction</h2>
+            <div class="form-group">
+                <label for="dayInput">Day of Year (1-365):</label>
+                <input type="number" id="dayInput" min="1" max="365" placeholder="Enter day">
+            </div>
+            <div class="form-group">
+                <label for="prayerSelect">Prayer:</label>
+                <select id="prayerSelect">
+                    {% for prayer in prayers %}
+                    <option value="{{ prayer }}">{{ prayer }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button onclick="getPrediction()">Predict</button>
+            
+            <div id="result" class="result">
+                <h3>Prediction Result</h3>
+                <p>Predicted <span id="prayerResult"></span> time for day <span id="dayResult"></span>: 
+                <strong><span id="predictionResult"></span></strong></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getPrediction() {
+            const day = document.getElementById('dayInput').value;
+            const prayer = document.getElementById('prayerSelect').value;
+            
+            if (!day || day < 1 || day > 365) {
+                alert('Please enter a valid day between 1 and 365');
+                return;
+            }
+
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `day=${day}&prayer=${prayer}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    document.getElementById('dayResult').textContent = data.day;
+                    document.getElementById('prayerResult').textContent = data.prayer;
+                    document.getElementById('predictionResult').textContent = data.prediction;
+                    document.getElementById('result').style.display = 'block';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while fetching prediction');
+            });
+        }
+    </script>
+</body>
+</html>
